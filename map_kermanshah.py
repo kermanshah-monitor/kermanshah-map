@@ -153,6 +153,24 @@ try:
 
     print(f"Road segments downloaded: {len(edges)}")
 
+    nodes = ox.graph_to_gdfs(
+        graph,
+        nodes=True,
+        edges=False
+    )
+
+    print(f"Road network nodes: {len(nodes)}")
+
+    undirected_graph = ox.convert.to_undirected(graph)
+
+    intersection_nodes = [
+        node
+        for node, degree in undirected_graph.degree()
+        if degree >= 4
+    ]
+
+    print(f"Potential intersections: {len(intersection_nodes)}")
+
 except Exception as error:
     print(f"[ERROR] Road download failed: {error}")
 
@@ -367,6 +385,7 @@ try:
 except Exception as error:
 
     print(f"[WARNING] POI download failed: {error}")
+
 # Download public traffic signals separately
 
 print("\nDownloading traffic signals...")
@@ -421,6 +440,39 @@ try:
 
 except Exception as error:
     print(f"[WARNING] Traffic signal download failed: {error}")
+
+
+# =========================================================
+# DISPLAY POTENTIAL INTERSECTIONS
+# =========================================================
+
+intersection_layer = folium.FeatureGroup(
+    name="تقاطع‌های احتمالی خیابان‌ها",
+    show=True
+)
+
+for node_id in intersection_nodes:
+
+    node = nodes.loc[node_id]
+
+    geom = node.geometry
+
+    folium.CircleMarker(
+        location=[geom.y, geom.x],
+        radius=4,
+        color="orange",
+        fill=True,
+        fill_color="orange",
+        fill_opacity=0.8,
+        tooltip="تقاطع احتمالی خیابان‌ها",
+        popup=f"شناسه گره: {node_id}"
+    ).add_to(intersection_layer)
+
+print(
+    f"Potential intersections displayed: {len(intersection_nodes)}"
+)
+
+intersection_layer.add_to(m)
 
 
 # =========================================================
